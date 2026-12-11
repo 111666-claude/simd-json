@@ -64,6 +64,8 @@ pub(crate) const SIMDINPUT_LENGTH: usize = 64;
 pub const DEFAULT_MAX_DEPTH: usize = 1024;
 
 mod stage2;
+/// Bounded, resumable, chunk-safe ingestion of concatenated JSON records.
+pub mod audit;
 /// simd-json JSON-DOM value
 pub mod value;
 

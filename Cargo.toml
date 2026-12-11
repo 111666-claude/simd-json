@@ -54,6 +54,10 @@ harness = false
 name = "to_tape"
 harness = false
 
+[[bench]]
+name = "audit"
+harness = false
+
 [features]
 default = ["swar-number-parsing", "serde_impl", "runtime-detection"]
 
