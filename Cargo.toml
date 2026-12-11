@@ -37,6 +37,10 @@ perfcnt = { version = "0.8", optional = true }
 float-cmp = "0.10"
 getopts = "0.2"
 core_affinity = { version = "0.8" }
+# Independent reference oracle for the streaming escape/surrogate tests and
+# the `streaming_gate` acceptance example; also available when the default
+# `serde_impl` feature (which pulls serde_json as a regular dependency) is off.
+serde_json = "1"
 
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
@@ -52,6 +56,10 @@ harness = false
 
 [[bench]]
 name = "to_tape"
+harness = false
+
+[[bench]]
+name = "streaming"
 harness = false
 
 [features]

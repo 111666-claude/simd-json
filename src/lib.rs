@@ -67,11 +67,20 @@ mod stage2;
 /// simd-json JSON-DOM value
 pub mod value;
 
+/// Strict, bounded, chunk-safe streaming JSON validation with exact escape
+/// error positions and failure recovery across concatenated documents.
+pub mod streaming;
+
 use std::mem::MaybeUninit;
 use std::{alloc::dealloc, mem};
 pub use value_trait::StaticNode;
 
 pub use crate::error::{Error, ErrorType};
+#[doc(inline)]
+pub use crate::streaming::{
+    DocumentOutcome, DocumentReport, StreamConfig, StreamingError, StreamingErrorKind,
+    StreamingValidator, validate_bytes, validate_recovering,
+};
 #[doc(inline)]
 pub use crate::value::*;
 pub use value_trait::ValueType;
