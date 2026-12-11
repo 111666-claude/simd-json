@@ -68,6 +68,10 @@ mod stage2;
 /// simd-json JSON-DOM value
 pub mod value;
 
+/// Per-document error isolation and continued reading for multi-root log
+/// streams (NDJSON and concatenated JSON).
+pub mod logstream;
+
 use std::mem::MaybeUninit;
 use std::{alloc::dealloc, mem};
 pub use value_trait::StaticNode;
@@ -76,6 +80,13 @@ pub use crate::error::{Error, ErrorType};
 #[doc(inline)]
 pub use crate::value::*;
 pub use value_trait::ValueType;
+
+#[doc(inline)]
+pub use crate::logstream::{
+    BorrowedLogStream, Checkpoint, DocError, DocOutcome, Framing, LogStream, parse_many_borrowed,
+    parse_many_owned, read_borrowed as read_log_stream_borrowed,
+    read_owned as read_log_stream_owned,
+};
 
 /// simd-json Result type
 pub type Result<T> = std::result::Result<T, Error>;
