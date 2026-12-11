@@ -199,6 +199,24 @@ assert!(value.try_get("does_not_exist").unwrap() == None);
 assert!(value.try_get_idx(0).is_err());
 ```
 
+### Non-finite floats
+
+JSON has no representation for `NaN`, `Infinity`, or `-Infinity`.
+simd-json encodes the three non-finite `f64` values as reversible string
+labels instead of emitting the bare (invalid) `NaN`/`Infinity` tokens or a
+lossy `null`:
+
+| Rust value          | JSON text        |
+|---------------------|------------------|
+| `f64::NAN`          | `"NaN"`          |
+| `f64::INFINITY`     | `"Infinity"`     |
+| `f64::NEG_INFINITY` | `"-Infinity"`    |
+
+The output stays standard JSON, so ordinary JSON clients see ordinary
+strings; simd-json restores the original float when the text is read back.
+Finite numbers are encoded exactly as before. With serde, a typed `String`
+field keeps the label text, while an `f32`/`f64` field restores the float.
+
 ## Other interesting things
 
 There are also bindings for upstream `simdjson` available [here](https://github.com/SunDoge/simdjson-rust)

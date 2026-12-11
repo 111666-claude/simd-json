@@ -18,7 +18,9 @@ where
     where
         V: Visitor<'de>,
     {
-        match stry!(self.next()) {
+        // Restore non-finite labels (see `nonfinite`) to floats; every other
+        // node is handed through unchanged, so ordinary strings keep their type.
+        match crate::nonfinite::restore_node(stry!(self.next())) {
             Node::String(s) => visitor.visit_borrowed_str(s),
             Node::Static(StaticNode::Null) => visitor.visit_unit(),
             Node::Static(StaticNode::Bool(b)) => visitor.visit_bool(b),

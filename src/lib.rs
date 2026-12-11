@@ -40,6 +40,7 @@ mod charutils;
 #[macro_use]
 mod macros;
 mod error;
+pub mod nonfinite;
 mod numberparse;
 mod safer_unchecked;
 mod stringparse;
@@ -1074,6 +1075,22 @@ impl<'de> Deserializer<'de> {
         let r = *unsafe { self.tape.get_kinda_unchecked(self.idx) };
         self.idx += 1;
         r
+    }
+
+    /// Reads the next tape element as a JSON **value**, translating the
+    /// non-finite float labels (`"NaN"`, `"Infinity"`, `"-Infinity"`, see
+    /// [`crate::nonfinite`]) back into `StaticNode::F64`.
+    ///
+    /// This must not be used for object keys: keys are always plain strings
+    /// and call sites read them through [`Deserializer::next_`].
+    ///
+    /// # Safety
+    ///
+    /// Same requirements as [`Deserializer::next_`]: the next element must
+    /// exist.
+    #[cfg_attr(not(feature = "no-inline"), inline)]
+    pub unsafe fn next_value_(&mut self) -> Node<'de> {
+        crate::nonfinite::restore_node(unsafe { self.next_() })
     }
 
     #[cfg_attr(not(feature = "no-inline"), inline)]

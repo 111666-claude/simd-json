@@ -392,7 +392,7 @@ impl<'de> BorrowDeserializer<'de> {
 
     #[cfg_attr(not(feature = "no-inline"), inline)]
     pub fn parse(&mut self) -> Value<'de> {
-        match unsafe { self.0.next_() } {
+        match unsafe { self.0.next_value_() } {
             Node::Static(s) => Value::Static(s),
             Node::String(s) => Value::from(s),
             Node::Array { len, count: _ } => self.parse_array(len),
@@ -453,8 +453,13 @@ impl<'tape, 'de> BorrowSliceDeserializer<'tape, 'de> {
     }
 
     #[cfg_attr(not(feature = "no-inline"), inline)]
+    pub unsafe fn next_value_(&mut self) -> Node<'de> {
+        crate::nonfinite::restore_node(unsafe { self.next_() })
+    }
+
+    #[cfg_attr(not(feature = "no-inline"), inline)]
     pub fn parse(&mut self) -> Value<'de> {
-        match unsafe { self.next_() } {
+        match unsafe { self.next_value_() } {
             Node::Static(s) => Value::Static(s),
             Node::String(s) => Value::from(s),
             Node::Array { len, count: _ } => self.parse_array(len),

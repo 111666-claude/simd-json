@@ -691,11 +691,11 @@ where
 
     #[cfg_attr(not(feature = "no-inline"), inline)]
     fn serialize_f32(self, v: f32) -> Result<Self::Ok, Self::Error> {
-        iomap!(self.write_float(f64::from(v)))
+        iomap!(crate::nonfinite::write_f64(self, f64::from(v)))
     }
     #[cfg_attr(not(feature = "no-inline"), inline)]
     fn serialize_f64(self, v: f64) -> Result<Self::Ok, Self::Error> {
-        iomap!(self.write_float(v))
+        iomap!(crate::nonfinite::write_f64(self, v))
     }
     #[cfg_attr(not(feature = "no-inline"), inline)]
     fn serialize_char(self, v: char) -> Result<Self::Ok, Self::Error> {

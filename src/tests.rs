@@ -197,17 +197,22 @@ fn silly_float2() {
     assert_eq!(v, parsed);
 }
 
-// JSON has no NaN or infinity, so they are written as `null`, like serde_json does.
+// JSON has no NaN or infinity; they are carried by reversible string labels
+// (see `nonfinite`) so the reader can tell the three values apart again.
 #[test]
-fn non_finite_floats_encode_as_null() {
-    for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert_eq!(Value::from(f).encode(), "null", "{f}");
+fn non_finite_floats_encode_as_reversible_labels() {
+    for (f, label) in [
+        (f64::NAN, r#""NaN""#),
+        (f64::INFINITY, r#""Infinity""#),
+        (f64::NEG_INFINITY, r#""-Infinity""#),
+    ] {
+        assert_eq!(Value::from(f).encode(), label, "{f}");
         #[cfg(feature = "serde_impl")]
         {
-            assert_eq!(crate::to_string(&f).expect("to_string"), "null", "{f}");
+            assert_eq!(crate::to_string(&f).expect("to_string"), label, "{f}");
             assert_eq!(
                 crate::to_string_pretty(&f).expect("to_string_pretty"),
-                "null",
+                label,
                 "{f}"
             );
         }

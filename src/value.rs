@@ -153,7 +153,7 @@ where
 
     #[cfg_attr(not(feature = "no-inline"), inline)]
     pub fn parse(&mut self) -> Value {
-        match unsafe { self.de.next_() } {
+        match unsafe { self.de.next_value_() } {
             Node::Static(s) => Value::from(s),
             Node::String(s) => Value::from(s),
             Node::Array { len, count: _ } => self.parse_array(len),

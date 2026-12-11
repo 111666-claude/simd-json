@@ -345,6 +345,10 @@ impl<'de> Deserializer<'de> {
             Node::Static(StaticNode::F64(n)) => Ok(n.into()),
             Node::Static(StaticNode::I64(n)) => Ok(n as f64),
             Node::Static(StaticNode::U64(n)) => Ok(n as f64),
+            // A non-finite label is only meaningful when the target type is a
+            // float; ordinary strings asked for as a float still error out.
+            Node::String(s) => crate::nonfinite::float_from_tag(s)
+                .ok_or_else(|| Self::error(ErrorType::ExpectedFloat)),
             _ => Err(Self::error(ErrorType::ExpectedFloat)),
         }
     }
