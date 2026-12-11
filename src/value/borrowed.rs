@@ -424,12 +424,12 @@ impl<'de> BorrowDeserializer<'de> {
         // element so we eat this
         for _ in 0..len {
             if let Node::String(key) = unsafe { self.0.next_() } {
-                // Hash-backed objects (over 32 keys) dedupe, so repeated keys stay linear.
-                if len > 32 {
-                    res.insert(key.into(), self.parse());
-                } else {
-                    unsafe { res.insert_nocheck(key.into(), self.parse()) };
-                }
+                // Checked insertion applies the object's last-write-wins
+                // override rule at every object size, so repeated keys fold to
+                // their final value and the map never keeps duplicate entries.
+                // The vector backend only serves objects of at most 32 pairs,
+                // where its linear duplicate scan is bounded.
+                res.insert(key.into(), self.parse());
             } else {
                 unreachable!("parse_map: key not a string");
             }
@@ -486,12 +486,12 @@ impl<'tape, 'de> BorrowSliceDeserializer<'tape, 'de> {
         // element so we eat this
         for _ in 0..len {
             if let Node::String(key) = unsafe { self.next_() } {
-                // Hash-backed objects (over 32 keys) dedupe, so repeated keys stay linear.
-                if len > 32 {
-                    res.insert(key.into(), self.parse());
-                } else {
-                    unsafe { res.insert_nocheck(key.into(), self.parse()) };
-                }
+                // Checked insertion applies the object's last-write-wins
+                // override rule at every object size, so repeated keys fold to
+                // their final value and the map never keeps duplicate entries.
+                // The vector backend only serves objects of at most 32 pairs,
+                // where its linear duplicate scan is bounded.
+                res.insert(key.into(), self.parse());
             } else {
                 unreachable!("parse_map: key needs to be a string");
             }

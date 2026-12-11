@@ -12,6 +12,10 @@
 #![allow(
     clippy::module_name_repetitions,
     unused_unsafe, // for nightly
+    // `_find_structural_bits` is the intentionally internal generic stage-1
+    // entry point dispatched by the public `find_structural_bits`; newer clippy
+    // versions flag calls to the underscore-prefixed name.
+    clippy::used_underscore_items,
 )]
 #![doc = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))]
 
@@ -63,9 +67,20 @@ pub(crate) const SIMDINPUT_LENGTH: usize = 64;
 /// simdjson's `DEFAULT_MAX_DEPTH`.
 pub const DEFAULT_MAX_DEPTH: usize = 1024;
 
+/// Position-aware duplicate-key audit: ordered occurrences, per-occurrence
+/// values and transactional conflict reports.
+pub mod audit;
+/// Naming alias for [`audit`].
+pub mod duplicate_key_audit;
 mod stage2;
 /// simd-json JSON-DOM value
 pub mod value;
+
+#[doc(inline)]
+pub use audit::{
+    DuplicateKeyAuditor, DuplicateKeyReport, KeyConflict, KeyOccurrence,
+    audit as audit_duplicate_key_audit, audit_duplicate_keys,
+};
 
 use std::mem::MaybeUninit;
 use std::{alloc::dealloc, mem};
