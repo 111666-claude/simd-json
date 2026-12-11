@@ -64,6 +64,9 @@ pub(crate) const SIMDINPUT_LENGTH: usize = 64;
 /// simdjson's `DEFAULT_MAX_DEPTH`.
 pub const DEFAULT_MAX_DEPTH: usize = 1024;
 
+/// Independent table of object keys preserving exact decimal identity, with
+/// complete-document and chunk-safe streaming entries.
+pub mod key_table;
 mod stage2;
 /// simd-json JSON-DOM value
 pub mod value;
@@ -353,6 +356,15 @@ pub struct Deserializer<'de> {
     // used (array / object use len) everything else uses idx
     pub(crate) tape: Vec<Node<'de>>,
     idx: usize,
+    /// Base address of the document bytes the tape's string nodes point into.
+    /// Used to attribute map-key errors to their source offset (the key content
+    /// starts at `quote_offset + 1`).  `0` when the source slice is unavailable,
+    /// e.g. for a tape deserialized through [`Tape::deserialize`].
+    ///
+    /// The only reader lives in the `serde_impl` integration; without that
+    /// feature the field is written but never read.
+    #[cfg_attr(not(feature = "serde_impl"), allow(dead_code))]
+    pub(crate) input_base: usize,
 }
 
 // architecture dependant parse_str
@@ -1049,11 +1061,18 @@ impl<'de> Deserializer<'de> {
     ///
     /// Will return `Err` if `s` is invalid JSON.
     pub fn from_slice_with_buffers(input: &'de mut [u8], buffer: &mut Buffers) -> Result<Self> {
+        // The pointer stays valid for the `'de` lifetime of the caller's slice;
+        // stage 2 only rewrites string contents in place, never moves the buffer.
+        let input_base = input.as_ptr() as usize;
         let mut tape: Vec<Node<'de>> = Vec::with_capacity(buffer.structural_indexes.len());
 
         Self::fill_tape(input, buffer, &mut tape)?;
 
-        Ok(Self { tape, idx: 0 })
+        Ok(Self {
+            tape,
+            idx: 0,
+            input_base,
+        })
     }
 
     #[cfg(feature = "serde_impl")]

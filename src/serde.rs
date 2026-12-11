@@ -226,6 +226,31 @@ impl<'de> Deserializer<'de> {
             .ok_or_else(|| Self::error(ErrorType::Eof))
     }
 
+    /// Attributes a failed integer map key to the key token's opening quote.
+    ///
+    /// Stage 2 returns key strings pointing at the first content byte
+    /// (`opening quote + 1`) inside the source slice recorded as
+    /// `input_base`; the offset therefore matches the position reported by the
+    /// independent [`crate::key_table::KeyTable`].  When the source base is
+    /// unavailable (e.g. deserializing a bare tape) this falls back to byte 0,
+    /// preserving the historical error shape.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn key_parse_error(&self, key: &str) -> Error {
+        Error::new(self.key_quote_offset(key), None, ErrorType::InvalidNumber)
+    }
+
+    fn key_quote_offset(&self, key: &str) -> usize {
+        if self.input_base == 0 {
+            return 0;
+        }
+        let key_ptr = key.as_ptr() as usize;
+        match key_ptr.checked_sub(self.input_base) {
+            Some(content_offset) if content_offset >= 1 => content_offset - 1,
+            _ => 0,
+        }
+    }
+
     #[cfg_attr(not(feature = "no-inline"), inline)]
     #[allow(clippy::cast_sign_loss)]
     fn parse_u8(&mut self) -> Result<u8> {
@@ -997,7 +1022,9 @@ mod test {
         );
         assert_eq!(
             unsafe { crate::from_str::<std::collections::HashMap<i8, String>>(&mut input_str) },
-            Err(Error::new(0, None, ErrorType::InvalidNumber))
+            // The `"128"` key's opening quote is at byte 1 (`{` is byte 0); the
+            // integer-key error now attributes itself to the key-table position.
+            Err(Error::new(1, None, ErrorType::InvalidNumber))
         );
         assert_eq!(
             unsafe { crate::from_str::<HashMap<Option<u8>, String>>(&mut input_str) },

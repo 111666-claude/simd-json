@@ -522,11 +522,16 @@ macro_rules! deserialize_integer_key {
         where
             V: de::Visitor<'de>,
         {
-            visitor.$visit(stry!(match stry!(self.de.next()) {
-                Node::String(s) => crate::serde::parse_integer_key::<$type>(s)
-                    .ok_or_else(|| Deserializer::error(ErrorType::InvalidNumber)),
+            let key = stry!(match stry!(self.de.next()) {
+                Node::String(s) => Ok(s),
                 _ => Err(Deserializer::error(ErrorType::ExpectedString)),
-            }))
+            });
+            match crate::serde::parse_integer_key::<$type>(key) {
+                Some(integer) => visitor.$visit(integer),
+                // Report the first offending key at the table-indicated token
+                // position instead of the document-wide offset 0.
+                None => Err(self.de.key_parse_error(key)),
+            }
         }
     };
 }

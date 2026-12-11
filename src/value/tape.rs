@@ -47,6 +47,7 @@ impl<'input> Tape<'input> {
         let mut deserializer = Deserializer {
             tape: self.0,
             idx: 0,
+            input_base: 0,
         };
 
         T::deserialize(&mut deserializer)
